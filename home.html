@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Movie Watchlist</title>
+    <style>
+        :root {
+            --primary: #6200ee;
+            --secondary: #03dac6;
+            --bg: #121212;
+            --surface: #1e1e1e;
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+
+        header { text-align: center; margin-bottom: 40px; }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Movie List Styling */
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .movie-card {
+            background: var(--surface);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: transform 0.2s;
+            border: 1px solid #333;
+        }
+
+        .movie-card:hover { transform: translateY(-5px); }
+
+        .movie-card img { width: 100%; height: 280px; object-fit: cover; }
+
+        .movie-info { padding: 15px; }
+
+        .movie-info h3 { font-size: 1rem; margin: 0 0 10px; height: 2.4em; overflow: hidden; }
+
+        .score { color: #ffeb3b; font-weight: bold; }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .add-btn { background: var(--primary); color: white; }
+        .add-btn:hover { background: #7c4dff; }
+
+        /* Watchlist Sidebar Styling */
+        .watchlist {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 10px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .watchlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #333;
+        }
+
+        .remove-btn {
+            background: #cf6679;
+            color: white;
+            width: auto;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🎬 Anime Movie Finder</h1>
+    <p>Discover top-rated films and build your queue.</p>
+</header>
+
+<div class="container">
+    <div class="movie-grid" id="movieGrid">
+        </div>
+
+    <div class="watchlist">
+        <h2>My Watchlist (<span id="count">0</span>)</h2>
+        <div id="watchlistItems"></div>
+    </div>
+</div>
+
+<script>
+    // The data extracted from your JSON
+    const movies = [
+        { id: 57555, title: "Chainsaw Man: Reze Arc", score: 9.1, img: "https://cdn.myanimelist.net/images/anime/1763/150638.jpg" },
+        { id: 39486, title: "Gintama: The Very Final", score: 9.05, img: "https://cdn.myanimelist.net/images/anime/1245/116760.jpg" },
+        { id: 28851, title: "A Silent Voice", score: 8.93, img: "https://cdn.myanimelist.net/images/anime/1122/96435.jpg" },
+        { id: 15335, title: "Gintama Movie 2", score: 8.89, img: "https://cdn.myanimelist.net/images/anime/10/51723.jpg" },
+        { id: 37987, title: "Violet Evergarden: The Movie", score: 8.84, img: "https://cdn.myanimelist.net/images/anime/1825/110716.jpg" }
+    ];
+
+    let watchlist = JSON.parse(localStorage.getItem('myWatchlist')) || [];
+
+    // Initialize Page
+    function init() {
+        displayMovies();
+        updateWatchlistUI();
+    }
+
+    // Display available movies from JSON
+    function displayMovies() {
+        const grid = document.getElementById('movieGrid');
+        grid.innerHTML = movies.map(movie => `
+            <div class="movie-card">
+                <img src="${movie.img}" alt="${movie.title}">
+                <div class="movie-info">
+                    <h3>${movie.title}</h3>
+                    <p class="score">⭐ ${movie.score}</p>
+                    <button class="add-btn" onclick="addToWatchlist(${movie.id})">Watch Later</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Logic to add movie
+    window.addToWatchlist = function(id) {
+        const movie = movies.find(m => m.id === id);
+        if (!watchlist.some(m => m.id === id)) {
+            watchlist.push(movie);
+            saveAndUpdate();
+        } else {
+            alert("Already in your watchlist!");
+        }
+    };
+
+    // Logic to remove movie
+    window.removeFromWatchlist = function(id) {
+        watchlist = watchlist.filter(m => m.id !== id);
+        saveAndUpdate();
+    };
+
+    function saveAndUpdate() {
+        localStorage.setItem('myWatchlist', JSON.stringify(watchlist));
+        updateWatchlistUI();
+    }
+
+    // Update Watchlist Sidebar
+    function updateWatchlistUI() {
+        const listContainer = document.getElementById('watchlistItems');
+        const countSpan = document.getElementById('count');
+        
+        countSpan.innerText = watchlist.length;
+        
+        if (watchlist.length === 0) {
+            listContainer.innerHTML = '<p style="color: #888;">Your list is empty.</p>';
+            return;
+        }
+
+        listContainer.innerHTML = watchlist.map(movie => `
+            <div class="watchlist-item">
+                <span>${movie.title}</span>
+                <button class="remove-btn" onclick="removeFromWatchlist(${movie.id})">Remove</button>
+            </div>
+        `).join('');
+    }
+
+    init();
+</script>
+
+</body>
+</html>
